@@ -68,7 +68,18 @@ The protected /var/backups/servicecam directory occupied 1,487,941,632 bytes on 
 
 ### VPS2
 
-Additional legacy files and unused volumes are undergoing inventory. The initial backup size above excludes any supplementary archives.
+The final VPS2 retirement backup included deployment.tar, engine.tar.zst and the original retirement files. All 16 manifest entries passed verification. The first transfer was interrupted when the source changed. The replacement transfer used the finalized tree with stable metadata.
+
+## Off-server copies on 2026-12-22
+
+The Windows operator PC holds the following files in D:\ServiceCam-Backups with private access and matching .sha256 sidecars. Both archives passed SHA-256 comparison and tar readability checks. The archived paths described above are historical source paths.
+
+| Archive | Bytes | SHA-256 |
+| --- | ---: | --- |
+| servicecam-vps1-20261222.tar.gz | 846007299 | 0076a75f17d620d6622ba56429d053c46f1cf3ad44c5ed495f659bec3cb5cfc2 |
+| servicecam-vps2-20261222.tar.gz | 11517869017 | 4d1ec944703359eb0f38ad60e11cac5bf5091030215cc16d3fd2b135d0f660fc |
+
+The VPS1 source directory and transfer archive were deleted after verification. VPS2 source removal is pending direct approval. For recovery check the sidecar against Get-FileHash -Algorithm SHA256 on the PC, then extract into a private staging directory on an isolated Linux system. Never commit backup contents to Git.
 
 ## Verification after maintenance
 
@@ -82,7 +93,7 @@ This backup does not cover the Windows MVP, external object storage, or an off-h
 
 ## Planned configuration and acceptance checks
 
-1. Copy the protected local archives to encrypted off-host storage before further cleanup. Keep the local archives until recovery has been rehearsed.
+1. Keep a second encrypted copy of the verified Windows archives and rehearse recovery.
 2. On VPS1 before deployment, verify no postgres process or listener, no PostgreSQL container and no port conflicts. Use a disposable client or the VPS2 client for database checks.
 3. On VPS2 use the new native PostgreSQL 17 cluster. Configure loopback and private listening addresses, a restricted pg_hba.conf rule for VPS1, dedicated application, migration and monitoring roles, and encrypted off-host backups. Test a restore and verify database access from VPS1.
 4. Create production Compose settings separate from the local compose.yaml. Supply external DATABASE_URL to both APIs and the one-off migrate job. Remove local postgres dependencies, seed and Mailpit. Configure production SMTP, object storage, TLS and credentials outside Git. Route servicecam.org and admin.servicecam.org to their respective web and API services. Preserve https://servicecam.org/api for mobile.
