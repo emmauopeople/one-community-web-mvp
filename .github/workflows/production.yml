@@ -1,0 +1,94 @@
+name: One Community production
+on:
+  workflow_dispatch:
+    inputs:
+      operation:
+        description: Deploy release HEAD or restore a known-good application build
+        required: true
+        type: choice
+        options: [deploy, rollback]
+      revision:
+        description: Full 40-character commit SHA to deploy or restore
+        required: true
+        type: string
+permissions: {}
+concurrency:
+  group: one-community-production
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TARGET: ${{ inputs.revision }}
+      OP: ${{ inputs.operation }}
+    steps:
+      - name: Verify protected release and exact Foundation CI run
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REPOSITORY" == emmauopeople/one-community-web-mvp ]]
+          [[ "$GITHUB_REF" == refs/heads/release && "$GITHUB_REF_PROTECTED" == true ]]
+          [[ "$TARGET" =~ ^[a-f0-9]{40}$ && "$OP" =~ ^(deploy|rollback)$ ]]
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$(gh api "$repo/commits/release" --jq .sha)" == "$GITHUB_SHA" ]]
+          if [[ "$OP" == deploy ]]; then
+            [[ "$TARGET" == "$GITHUB_SHA" ]]
+            run=$(gh api "$repo/actions/workflows/ci.yml/runs?branch=release&event=push&head_sha=$TARGET&per_page=1" --jq '.workflow_runs[0]')
+            jq -e --arg sha "$TARGET" '.head_sha==$sha and .status=="completed" and .conclusion=="success" and .name=="Foundation CI"' <<<"$run" >/dev/null
+            echo "CI: $(jq -r .html_url <<<"$run")" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          echo "Requested $OP of $TARGET from $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+  production:
+    needs: verify
+    name: Approve ${{ inputs.operation }} of ${{ inputs.revision }}
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
+    env:
+      TARGET: ${{ inputs.revision }}
+      OP: ${{ inputs.operation }}
+    steps:
+      - name: Require explicit environment activation
+        env:
+          ENABLED: ${{ vars.OC_PRODUCTION_ENABLED }}
+        run: test "$ENABLED" = "true"
+      - name: Reject stale approvals
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          repo="repos/$GITHUB_REPOSITORY"
+          [[ "$(gh api "$repo/commits/release" --jq .sha)" == "$GITHUB_SHA" ]]
+          if [[ "$OP" == deploy ]]; then
+            [[ "$(gh api "$repo/actions/workflows/ci.yml/runs?branch=release&event=push&head_sha=$TARGET&per_page=1" --jq '.workflow_runs[0].conclusion')" == success ]]
+          fi
+      - name: Request supervised release on VPS1 and wait for verified result
+        shell: bash
+        env:
+          KEY: ${{ secrets.VPS1_DEPLOY_KEY }}
+          HOST_KEYS: ${{ secrets.VPS1_KNOWN_HOSTS }}
+          HOST: ${{ vars.VPS1_HOST }}
+          PORT: ${{ vars.VPS1_SSH_PORT }}
+        run: |
+          set -euo pipefail
+          [[ "$HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]*$ && "$PORT" =~ ^[0-9]{1,5}$ ]]
+          [[ "$TARGET" =~ ^[a-f0-9]{40}$ && "$OP" =~ ^(deploy|rollback)$ ]]
+          [[ -n "$KEY" && -n "$HOST_KEYS" ]]
+          umask 077
+          d=$(mktemp -d)
+          trap 'rm -f -- "$d/key" "$d/hosts"; rmdir "$d"' EXIT
+          printf '%s\n' "$KEY" > "$d/key"
+          printf '%s\n' "$HOST_KEYS" > "$d/hosts"
+          unset KEY HOST_KEYS
+          ssh -T -i "$d/key" -p "$PORT" -o BatchMode=yes -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$d/hosts" \
+            -o ConnectTimeout=15 -o ServerAliveInterval=20 -o ServerAliveCountMax=3 \
+            "oc-release@$HOST" "release $OP $TARGET $GITHUB_RUN_ID $GITHUB_RUN_ATTEMPT"
