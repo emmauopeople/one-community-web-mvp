@@ -18,7 +18,16 @@ VPS1 has 6 vCPU, 11 GiB RAM and an approximately 96 GiB root filesystem with 83 
 - admin-app runs admin-backend (unhealthy), frontend, Prometheus and cAdvisor. The backend targets host.docker.internal. Prometheus and cAdvisor publish on loopback ports 9090 and 8080. The admin nginx and certbot containers and a hello-world container were already stopped.
 - Native PostgreSQL 16 main listens on all IPv4 and IPv6 interfaces. UFW permits 5432 from anywhere and separately from VPS2. A session snapshot showed no other clients, which does not establish that the databases are unused.
 - SSH listens on 9094. UFW also permits OpenSSH on 22. Preserve working SSH access. Dynatrace OneAgent is active. Review its monitoring owner before retirement. Preserve host networking, cloud guest agent, time sync, security updates, logging and disk services.
-- Earlier VPS2 inventory reported 4 vCPU, 7.6 GiB RAM, 72 GiB storage, church Swarm services and monitoring listeners. Current state is unverified. An inactive PostgreSQL system service alone does not exclude containers or retained data.
+- VPS2 inventory confirmed 4 vCPU, 7.6 GiB RAM, no swap and 32 GiB available on a 72 GiB root filesystem. Before provisioning it had PostgreSQL 16.16 client tools and a cached postgres:16 image. No running PostgreSQL server, local cluster marker outside image storage, database dump or scheduled database backup was found.
+- VPS2 is a single-node Swarm leader. The church-app auth, church-core, document and frontend services each run one replica. Standalone Nginx, Certbot, Prometheus, Node Exporter and cAdvisor bring the total to nine running containers. Sixteen anonymous volumes occupy 12 GiB. Fourteen were dangling. Do not prune them without inspecting and backing up their contents.
+- VPS2 UFW was inactive with IPv4 and IPv6 INPUT policies ACCEPT. The provider firewall is unverified. TCP listeners included 22, 80, 443, 2377, 4001–4003, 4080, 7946, 8081, 9090 and 9100. UDP listeners included 4789 and 7946. Retire the Swarm and legacy monitoring ports as part of the approved outage.
+
+## Applied changes
+
+- VPS1 Docker Compose v5.5.0 is installed. No modems were detected. Disabled and stopped ModemManager using systemctl disable --now ModemManager.service. Verified inactive and disabled. Revert if needed with systemctl enable --now ModemManager.service.
+- VPS1 UFW now restricts TCP 5432 to the three non-loopback sources already covered by pg_hba.conf. These are VPS2, the existing external client /32 and the 172.19.0.0/16 Docker subnet. Removed the unrestricted IPv4 and IPv6 rules. Verified UFW status, pg_isready and SSH 9094 listener. No replication slots were found. Remove remaining 5432 exceptions once the cluster retires. The pre-change firewall configuration is archived.
+- The admin backend address was on 172.18.0.0/16, outside the existing database allowlist. It was unhealthy before cleanup. No additional access was granted.
+- Direct inspection confirmed the VPS2 church auth, church-core and document services all reference VPS1 as their database host. Stopping PostgreSQL on VPS1 interrupts these services. Coordinate retirement or migrate their databases and connections first.
 
 ## Backup and rollback record
 
