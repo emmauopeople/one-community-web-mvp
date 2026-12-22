@@ -1,3 +1,4 @@
+import { recoveryRouter } from './services/accountRecovery.js';
 import { adminSessionCookie } from "./sessionCookie.js";
 import feedbackRoutes from "./routes/feedbackRoutes.js";
 import express from "express";
@@ -49,6 +50,15 @@ app.use(
   }),
 );
 
+app.use(async(req,res,next)=>{
+ if(!req.session?.admin)return next();
+ try{
+  const {rows}=await pool.query('SELECT auth_version,is_active FROM admin_users WHERE id=$1',[req.session.admin.id]);
+  if(!rows[0]?.is_active || rows[0].auth_version!==(req.session.admin.authVersion||0))return req.session.destroy(()=>res.status(401).json({message:'Please sign in again.'}));
+  next();
+ }catch{return res.status(503).json({message:'Unable to verify your session.'});}
+});
+app.use('/api/admin/auth/recovery',recoveryRouter({query:(...args)=>pool.query(...args),scope:'admin'}));
 app.use("/api/admin", healthRoutes);
 app.use("/api/admin", authRoutes);
 app.use("/api/admin", dashboardRoutes);

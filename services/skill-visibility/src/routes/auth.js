@@ -376,7 +376,7 @@ router.post("/auth/login", async (req, res) => {
   }
 
   const u = await query(
-    `SELECT id, email, role, status, password_hash FROM users WHERE email=$1`,
+    `SELECT id, email, role, status, password_hash, auth_version FROM users WHERE email=$1`,
     [email],
   );
   const user = u.rows[0];
@@ -421,7 +421,7 @@ router.post("/auth/login", async (req, res) => {
 
   await resetLoginAttempts(email);
 
-  req.session.user = { id: user.id, email: user.email, role: user.role };
+  req.session.user = { id: user.id, email: user.email, role: user.role, authVersion: user.auth_version };
   await logAuthEvent({
     userId: user.id,
     email,

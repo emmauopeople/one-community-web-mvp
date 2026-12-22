@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
@@ -102,4 +103,25 @@ test("missing migration history and invalid GPS coordinates fail closed", async 
       "INSERT INTO skills(provider_id,title,category,description,country,city,lat,lng) VALUES(1,'test','test','test','cameroon','Douala',91,9)",
     ),
   );
+});
+
+test("Windows pilot checksums survive LF checkout but edited SQL is rejected", async () => {
+  const digest = (sql) => createHash("sha256").update(sql).digest("hex");
+  const rows = migrations.map(({ name, sql, checksum }) => ({
+    name,
+    checksum: /^(00[3-7]|009|01[0-2])_/.test(name)
+      ? digest(sql.replace(/\n/g, "\r\n"))
+      : checksum,
+  }));
+  const db = { query: async (sql) => {
+    assert.match(sql, /^(CREATE TABLE IF NOT EXISTS schema_migrations|SELECT name, checksum FROM schema_migrations)/);
+    return { rows };
+  }};
+  assert.deepEqual(await applyMigrations(db, migrations), []);
+  const edited = migrations.map((m) => {
+    if (!m.name.startsWith("011_")) return m;
+    const sql = m.sql + "\nSELECT 1;";
+    return { ...m, sql, checksum: digest(sql) };
+  });
+  await assert.rejects(applyMigrations(db, edited), /checksum changed: 011_/);
 });

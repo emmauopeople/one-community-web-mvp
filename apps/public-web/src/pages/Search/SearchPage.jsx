@@ -1,6 +1,7 @@
 import FeedbackFooter from "../../components/FeedbackFooter";
 import { t, te, useLocale } from "../../i18n/index.js";
 import React, { useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import DiscoveryHeader from "../../components/DiscoveryHeader";
 import WeatherWidget from "../../components/WeatherWidget";
 import { api } from "../../app/api/client";
@@ -17,9 +18,10 @@ const remember = (value) => {
     localStorage.setItem("oc-nearby", value ? "yes" : "no");
   } catch {}
 };
-export default function SearchPage() {
+export default function SearchPage({ providerId } = {}) {
   useLocale();
-  const initial = new URLSearchParams(window.location.search);
+  const initial = new URLSearchParams(providerId ? "" : window.location.search);
+  const [providerName, setProviderName] = useState("");
   const [q, setQ] = useState(initial.get("q") || ""),
     [category, setCategory] = useState(initial.get("category") || "");
   const [city, setCity] = useState(initial.get("city") || ""),
@@ -56,6 +58,7 @@ export default function SearchPage() {
       category: criteria.category,
       city: location ? "" : criteria.city,
       page: nextPage,
+      provider_id: providerId,
       ...(location
         ? {
             lat: location.lat,
@@ -148,9 +151,19 @@ export default function SearchPage() {
       location: null,
     });
     // Defer the prompt so React StrictMode's discarded mount cannot request it twice.
-    const launchPrompt = setTimeout(() => { if (readPreference()) locate(); }, 0);
+    const profileRequest = new AbortController();
+    if (providerId && /^[1-9]\d*$/.test(providerId)) {
+      api.get(`/providers/${providerId}/public`, { signal: profileRequest.signal })
+        .then(({ data }) => {
+          if (!profileRequest.signal.aborted)
+            setProviderName(data.provider.business_name?.trim() || data.provider.display_name || "");
+        })
+        .catch(() => {});
+    }
+    const launchPrompt = setTimeout(() => { if (!providerId && readPreference()) locate(); }, 0);
     return () => {
       clearTimeout(launchPrompt);
+      profileRequest.abort();
       request.current?.abort();
       ++locationRequest.current;
     };
@@ -179,6 +192,12 @@ export default function SearchPage() {
               });
           }}
         />
+        {providerId && (
+          <div className="rounded-2xl border bg-white p-4">
+            <h1 className="text-xl font-bold">{providerName || t("Provider services")}</h1>
+            <Link to="/search" className="text-blue-700 underline">{t("Browse all services")}</Link>
+          </div>
+        )}
         <form
           onSubmit={(e) => {
             e.preventDefault();
@@ -203,7 +222,7 @@ export default function SearchPage() {
           >
             {loading ? t("Searching…") : t("Search")}
           </button>
-          <button
+          {!providerId && <button
             type="button"
             role="switch"
             aria-label={t("Use location")}
@@ -221,14 +240,14 @@ export default function SearchPage() {
               />
             </span>
             {locating ? t("Locating…") : t("Use location")}
-          </button>
+          </button>}
           {geoMessage && (
             <p role="status" className="text-sm text-amber-800">
               {te(geoMessage)}
             </p>
           )}
         </form>
-        <WeatherWidget location={geo} />
+        {!providerId && <WeatherWidget location={geo} />}
         <section aria-label={t("Service listings")} aria-busy={loading}>
           <h2 className="font-semibold text-xl mb-3">
             {geo ? t("Nearby services") : t("Available services")}
@@ -255,7 +274,7 @@ export default function SearchPage() {
                 ? t(
                     " within this radius. Choose a wider radius or turn off nearby.",
                   )
-                : t(". Try a service, city or area.")}
+                : providerId ? "." : t(". Try a service, city or area.")}
             </p>
           ) : null}
           <div className="grid grid-cols-1 min-[360px]:grid-cols-2 lg:grid-cols-3 gap-3">

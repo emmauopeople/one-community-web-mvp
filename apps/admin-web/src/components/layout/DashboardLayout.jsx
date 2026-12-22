@@ -129,6 +129,7 @@ export default function DashboardLayout({ children, title = "Dashboard" }) {
           <NavLink to="/analytics" className="px-2 py-3 text-white">
             {t("Analytics")}
           </NavLink>
+          <NavLink to="/forgot-password" className="px-2 py-3 text-white">{t("Recover your account")}</NavLink>
           <NavLink to="/system" className="px-2 py-3 text-white">
             {t("System")}
           </NavLink>

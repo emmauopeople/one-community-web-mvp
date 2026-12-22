@@ -2,6 +2,7 @@
 name: onecommunity_mvp
 services:
   postgres:
+    restart: unless-stopped
     image: postgres:17-alpine@sha256:b0f9560a2de083e2cc7382e75f808c7381a32852a7ec49117deedb300e552b24
     environment:
       POSTGRES_DB: ${POSTGRES_DB:?Run npm run setup:local}
@@ -34,10 +35,12 @@ services:
     depends_on: { migrate: { condition: service_completed_successfully } }
     networks: [internal]
   mailpit:
+    restart: unless-stopped
     image: axllent/mailpit:v1.27@sha256:e22dce5b36f93c77082e204a3942fb6b283b7896e057458400a4c88344c3df68
     ports: ['127.0.0.1:8025:8025']
     networks: [internal]
   skill-api:
+    restart: unless-stopped
     env_file:
       - path: ./.env.storage
         required: false
@@ -65,6 +68,7 @@ services:
       retries: 20
     networks: [internal]
   admin-api:
+    restart: unless-stopped
     build:
       context: .
       dockerfile: infra/Dockerfile.api
@@ -92,12 +96,15 @@ services:
       retries: 20
     networks: [internal]
   public-web:
+    restart: unless-stopped
     build: { context: ., dockerfile: infra/Dockerfile.web, args: { APP_DIR: apps/public-web } }
     networks: [internal]
   admin-web:
+    restart: unless-stopped
     build: { context: ., dockerfile: infra/Dockerfile.web, args: { APP_DIR: apps/admin-web } }
     networks: [internal]
   traefik:
+    restart: unless-stopped
     image: traefik:v3.6@sha256:31267173a15b4944e797a76ffd9c419707c8d8b32fe5b610f80cd0cfa05f372d
     command:
       - --entrypoints.public.address=:80

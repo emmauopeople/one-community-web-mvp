@@ -30,7 +30,7 @@ router.get("/providers/:providerId/public", async (req, res) => {
       return res.status(400).json({ error: "Invalid provider id" });
 
     const r = await query(
-      `SELECT id, email, phone, role, status, display_name, created_at, updated_at
+      `SELECT id, email, phone, role, status, display_name, business_name, created_at, updated_at
        FROM users
        WHERE id=$1 AND role='provider' AND status='active' AND gps_consent_at IS NOT NULL AND gps_consent_version='provider-gps-v1.2' AND gps_consent_withdrawn_at IS NULL`,
       [providerId],

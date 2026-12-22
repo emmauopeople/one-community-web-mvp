@@ -69,10 +69,11 @@ export function discoveryQuery(input) {
   for (const key of ["country", "region", "city", "area", "category"])
     if (text(input[key]))
       filters.push(`LOWER(s.${key}) = LOWER(${bind(text(input[key]))})`);
-  if (input.provider_id !== undefined)
-    filters.push(
-      `s.provider_id=${bind(number(input.provider_id, null, 1, Number.MAX_SAFE_INTEGER))}`,
-    );
+  if (input.provider_id !== undefined) {
+    if (typeof input.provider_id !== "string" || !/^[1-9]\d*$/.test(input.provider_id))
+      throw new Error("Invalid provider id");
+    filters.push(`s.provider_id=${bind(number(input.provider_id, null, 1, Number.MAX_SAFE_INTEGER))}`);
+  }
   const tokens = text(input.q)
     .toLowerCase()
     .split(/[\s,;|/]+/)

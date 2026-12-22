@@ -1,3 +1,5 @@
+import { recoveryRouter } from './services/accountRecovery.js';
+import { query } from '../db.js';
 import feedbackRoutes from "./routes/feedback.js";
 import express from "express";
 import helmet from "helmet";
@@ -45,6 +47,15 @@ app.use(
 
 app.use(express.json());
 app.use(sessionMiddleware());
+app.use(async (req,res,next)=>{
+ if(!req.session?.user)return next();
+ try {
+  const result=await query('SELECT auth_version,status FROM users WHERE id=$1',[req.session.user.id]);
+  const user=result.rows[0];
+  if(!user || user.status!=='active' || user.auth_version!==(req.session.user.authVersion||0))req.session=null;
+  next();
+ }catch{return res.status(503).json({error:'Unable to verify your session.'});}
+});
 
 // Basic rate limit for auth endpoints (MVP)
 app.use(
@@ -58,6 +69,7 @@ app.use(
 );
 
 app.use(healthRoutes);
+app.use('/auth/recovery', recoveryRouter({query,scope:'public'}));
 app.use(authRoutes);
 app.use(adminRoutes);
 app.use(smartSearchRoutes);

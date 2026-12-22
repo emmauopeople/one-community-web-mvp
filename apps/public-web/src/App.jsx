@@ -1,6 +1,6 @@
 import LanguageSwitch from "./i18n/LanguageSwitch";
 import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import { Routes, Route, Navigate, useParams } from "react-router-dom";
 
 import ProviderLocation from "./pages/Provider/ProviderLocation.jsx";
 import ProviderAuth from "./pages/Provider/ProviderAuth.jsx";
@@ -15,6 +15,11 @@ import ProviderProfile from "./pages/Provider/ProviderProfile.jsx";
 import ProviderSkills from "./app/pages/provider/ProviderSkills.jsx";
 import ContactPage from "./pages/Contact/ContactPage.jsx";
 import ProviderRequests from "./pages/Provider/ProviderRequests.jsx";
+
+function ProviderSearch() {
+  const { providerId } = useParams();
+  return <SearchPage key={providerId} providerId={providerId} />;
+}
 
 export default function App() {
   return (
@@ -69,6 +74,7 @@ export default function App() {
           }
         />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/providers/:providerId" element={<ProviderSearch />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
     </AuthProvider>
