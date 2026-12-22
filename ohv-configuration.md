@@ -29,7 +29,9 @@ VPS1 has 6 vCPU, 11 GiB RAM and an approximately 96 GiB root filesystem with 83 
 - The admin backend address was on 172.18.0.0/16, outside the existing database allowlist. It was unhealthy before cleanup. No additional access was granted.
 - Direct inspection confirmed the VPS2 church auth, church-core and document services all reference VPS1 as their database host. Stopping PostgreSQL on VPS1 interrupts these services. Coordinate retirement or migrate their databases and connections first.
 
-## Retirement and database provisioning
+## Initial retirement and database provisioning
+
+This section records the pre-cleanup state. The final cleanup below supersedes the restart instructions.
 
 The operator approved retirement of both legacy websites and the church stack after backups. This approval does not cover deleting their data.
 
@@ -56,6 +58,18 @@ All four church services were scaled to zero. Nginx, Certbot, Prometheus, Node E
 
 The root-only directory /root/vps2-retirement-20261222/ (0700, about 10 GiB) contains configurations, certificates, service definitions, church filesystems, active volumes, rollback settings and cold Swarm state. Checksums and cold volume comparisons passed after separating the stale Prometheus runtime lock. Root had 25 GiB available. The archive is local. For rollback first recover the original databases and scoped client access on VPS1. Re-enable Docker and its socket, restore policies from containers.json, start the five standalone containers and scale the four church services back to one replica each.
 
+## Final application cleanup
+
+### VPS1
+
+After comparing the archives with the stopped projects and database cluster, removed the 11 containers, 31 images, 22 volumes, admin-network and myapp_default. Removed the retired myapp, admin-app, swarmapp and pg_backup directories and the offline PostgreSQL 16 data and configuration directories. Uninstalled Dynatrace OneAgent via its vendor uninstaller and archived residual configuration and logs. SSH and Docker remained active. Docker reported no images, containers, volumes or build cache. Root had 87 GiB available.
+
+The protected /var/backups/servicecam directory occupied 1,487,941,632 bytes on disk. Additional records include extra-legacy.tar.gz for legacy scripts, church dumps and cluster configuration, stopped-containers.json, old-images.json and OneAgent archives. EXTRA-SHA256SUMS and AGENT-SHA256SUMS cover the extra archives. Recovery now requires recreating the application directories, Docker networks, images and volumes using the archives and inspection records. Registry availability for old images has not been verified.
+
+### VPS2
+
+Additional legacy files and unused volumes are undergoing inventory. The initial backup size above excludes any supplementary archives.
+
 ## Verification after maintenance
 
 On VPS1 check docker ps, ss -lnt, ufw status and systemctl is-active docker ssh. Expect no legacy containers or 5432 rules. On VPS2 use pg_lsclusters, pg_isready -h 127.0.0.1, sudo -u postgres psql -X -c 'SHOW listen_addresses', ss -lnt and systemctl is-active docker.service docker.socket. Expect 17/main online, local connections only and both Docker units inactive.
@@ -64,11 +78,11 @@ On VPS1 check docker ps, ss -lnt, ufw status and systemctl is-active docker ssh.
 
 VPS1 has a root-restricted local backup under /var/backups/servicecam. The initial directory holds cluster globals, custom dumps of postgres, onecommunity, auth_db, church_core_db and document_core_db, and an archive of PostgreSQL and UFW configuration. All five dumps and roles restored successfully into an isolated PostgreSQL 16 instance, subsequently stopped. The legacy-apps.tar.gz archive covers the myapp and admin-app directories including Compose files, bind-mounted configuration and certificates. Archive readability and checksums were verified. These files contain secrets and must stay outside Git.
 
-This backup does not cover the Windows MVP, external object storage, all Docker volumes or an off-host disaster recovery copy. Preserve the old images, volumes and datadir until rollback is no longer needed. For recovery verify SHA256SUMS in the backup root and initial directory. Prefer restarting the retained cluster with matching PostgreSQL 16 packages. For logical recovery use a fresh isolated cluster with a distinct bootstrap superuser, restore globals via psql with ON_ERROR_STOP, create each missing database and use pg_restore --exit-on-error for each dump. Restore the original Compose directories and start only previously active services after checking port ownership.
+This backup does not cover the Windows MVP, external object storage, or an off-host disaster recovery copy. For recovery verify SHA256SUMS in the backup root and initial directory. For physical recovery restore pg16-cold.tar and the archived configuration on an isolated host with matching PostgreSQL 16 packages. For logical recovery use a fresh isolated cluster with a distinct bootstrap superuser, restore globals via psql with ON_ERROR_STOP, create each missing database and use pg_restore --exit-on-error for each dump. Restore the original Compose directories and start only previously active services after checking port ownership.
 
 ## Planned configuration and acceptance checks
 
-1. Copy the protected local archives to encrypted off-host storage before further cleanup. Retain the old clusters and volumes until recovery has been rehearsed.
+1. Copy the protected local archives to encrypted off-host storage before further cleanup. Keep the local archives until recovery has been rehearsed.
 2. On VPS1 before deployment, verify no postgres process or listener, no PostgreSQL container and no port conflicts. Use a disposable client or the VPS2 client for database checks.
 3. On VPS2 use the new native PostgreSQL 17 cluster. Configure loopback and private listening addresses, a restricted pg_hba.conf rule for VPS1, dedicated application, migration and monitoring roles, and encrypted off-host backups. Test a restore and verify database access from VPS1.
 4. Create production Compose settings separate from the local compose.yaml. Supply external DATABASE_URL to both APIs and the one-off migrate job. Remove local postgres dependencies, seed and Mailpit. Configure production SMTP, object storage, TLS and credentials outside Git. Route servicecam.org and admin.servicecam.org to their respective web and API services. Preserve https://servicecam.org/api for mobile.
