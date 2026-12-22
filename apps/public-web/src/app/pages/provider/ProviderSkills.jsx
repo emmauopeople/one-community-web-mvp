@@ -22,7 +22,9 @@ const empty = {
 export default function ProviderSkills() {
   useLocale();
   const navigate = useNavigate();
-  const { setUser } = useAuth();
+  const { user, setUser } = useAuth();
+  const [linkStatus, setLinkStatus] = useState("");
+  const publicLink = user?.id ? new URL(`/providers/${user.id}`, window.location.origin).href : "";
   const titleRef = useRef(null);
   const listTitleRef = useRef(null);
   const [view, setView] = useState("list");
@@ -433,6 +435,20 @@ export default function ProviderSkills() {
                 </button>
               </div>
 
+              {publicLink && (
+                <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
+                  <a href={publicLink} className="text-blue-700 underline">{t("View public listings")}</a>
+                  <button type="button" className="text-blue-700 underline" onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(publicLink);
+                      setLinkStatus("Public link copied.");
+                    } catch {
+                      setLinkStatus(publicLink);
+                    }
+                  }}>{t("Copy public link")}</button>
+                  {linkStatus && <span role="status" className="break-all">{t(linkStatus)}</span>}
+                </div>
+              )}
               {loading ? (
                 <div className="mt-3 text-sm text-slate-600">
                   {t("Loading\u2026")}

@@ -21,7 +21,7 @@ router.post("/auth/login", async (req, res) => {
     }
 
     const result = await pool.query(
-      `SELECT id, full_name, email, password_hash, role, is_active
+      `SELECT id, full_name, email, password_hash, role, is_active, auth_version
        FROM admin_users
        WHERE email = $1`,
       [email],
@@ -90,6 +90,7 @@ router.post("/auth/login", async (req, res) => {
       full_name: admin.full_name,
       email: admin.email,
       role: admin.role,
+      authVersion: admin.auth_version,
     };
 
     adminLoginSuccessTotal.inc();

@@ -1,0 +1,20 @@
+import {render,screen,fireEvent,cleanup} from '@testing-library/react';
+import {it,expect,vi,afterEach} from 'vitest';
+vi.mock('../i18n/index.js',()=>({t:s=>s,useLocale:()=> 'en'}));
+import AccountRecovery from '../components/AccountRecovery';
+afterEach(cleanup);
+it('shows password fields only after server verification and offers blue back-to-login on success',async()=>{
+ const cancel=vi.fn();const post=vi.fn().mockResolvedValueOnce({data:{challengeId:'challenge',message:'Check email'}}).mockRejectedValueOnce({response:{data:{error:'Invalid code'}}}).mockResolvedValueOnce({data:{resetToken:'verified-token'}}).mockResolvedValueOnce({data:{message:'Password updated. Sign in with your new password.'}});
+ render(<AccountRecovery api={{post}} initialOpen onCancel={cancel}/>);
+ fireEvent.change(screen.getByLabelText('Email'),{target:{value:'member@example.test'}});
+ fireEvent.click(screen.getByRole('button',{name:'Send Code'}));await screen.findByLabelText('Verification Code');
+ expect(screen.queryByLabelText('New Password')).toBeNull();expect(screen.getByRole('button',{name:'Verify Code'}).disabled).toBe(true);
+ fireEvent.change(screen.getByLabelText('Verification Code'),{target:{value:'123456'}});
+ fireEvent.click(screen.getByRole('button',{name:'Verify Code'}));await screen.findByText('Invalid code');expect(screen.queryByLabelText('New Password')).toBeNull();
+ fireEvent.click(screen.getByRole('button',{name:'Verify Code'}));await screen.findByLabelText('New Password');expect(screen.queryByLabelText('Verification Code')).toBeNull();
+ fireEvent.change(screen.getByLabelText('New Password'),{target:{value:'NewPassword123!'}});fireEvent.change(screen.getByLabelText('Confirm Password'),{target:{value:'NewPassword123!'}});
+ fireEvent.click(screen.getByRole('button',{name:'Reset Password'}));await screen.findByText('Password updated. Sign in with your new password.');
+ expect(post).toHaveBeenLastCalledWith('/auth/recovery/complete',{challengeId:'challenge',resetToken:'verified-token',purpose:'password',password:'NewPassword123!'});
+ fireEvent.click(screen.getByRole('button',{name:'Back to login'}));expect(cancel).toHaveBeenCalledTimes(1);
+});
+it('cancel returns to login without making a recovery request',()=>{const cancel=vi.fn(),post=vi.fn();render(<AccountRecovery api={{post}} initialOpen onCancel={cancel}/>);fireEvent.click(screen.getByRole('button',{name:'Cancel'}));expect(cancel).toHaveBeenCalledTimes(1);expect(post).not.toHaveBeenCalled();});

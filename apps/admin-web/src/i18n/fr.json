@@ -837,5 +837,19 @@
   "Unresolved": "Non résolu",
   "All statuses": "Tous les statuts",
   "Email (optional)": "E-mail (facultatif)",
-  "Email is saved only if you allow us to reply.": "Votre e-mail est enregistré uniquement si vous nous autorisez à répondre."
+  "Email is saved only if you allow us to reply.": "Votre e-mail est enregistré uniquement si vous nous autorisez à répondre.",
+  "Forgot password or login details?": "Mot de passe ou identifiants oubliés ?",
+  "Recover your account": "Récupérer votre compte",
+  "Your email address is your login username.": "Votre adresse e-mail est votre identifiant de connexion.",
+  "Recovery option": "Option de récupération",
+  "Recover login details": "Récupérer les identifiants",
+  "Request a new code": "Demander un nouveau code",
+  "If this email has an active account, a code will be sent. Wait at least one minute before requesting another code.": "Si cette adresse correspond à un compte actif, un code sera envoyé. Attendez au moins une minute avant de demander un autre code.",
+  "Password updated. Sign in with your new password.": "Mot de passe mis à jour. Connectez-vous avec votre nouveau mot de passe.",
+  "Use this email address to sign in.": "Utilisez cette adresse e-mail pour vous connecter.",
+  "Invalid or expired code. Request a new code.": "Code invalide ou expiré. Demandez un nouveau code.",
+  "Check your email and recovery option.": "Vérifiez votre e-mail et votre option de récupération.",
+  "Account recovery is temporarily unavailable.": "La récupération du compte est temporairement indisponible.",
+  "Resend code": "Renvoyer le code",
+  "Back to login": "Retour à la connexion"
 }

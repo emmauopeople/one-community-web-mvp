@@ -1,5 +1,5 @@
 import FeedbackPage from "../pages/feedback/FeedbackPage";
-import { Routes, Route } from "react-router-dom";
+import { Routes, Route, Navigate } from "react-router-dom";
 import ReviewsPage from "../pages/reviews/ReviewsPage";
 import LoginPage from "../pages/auth/LoginPage";
 import ForgotPasswordPage from "../pages/auth/ForgotPasswordPage";
@@ -27,8 +27,8 @@ export default function AppRoutes() {
       />
       <Route path="/" element={<LoginPage />} />
       <Route path="/forgot-password" element={<ForgotPasswordPage />} />
-      <Route path="/verify-code" element={<VerifyCodePage />} />
-      <Route path="/reset-password" element={<ResetPasswordPage />} />
+      <Route path="/verify-code" element={<Navigate to="/forgot-password" replace />} />
+      <Route path="/reset-password" element={<Navigate to="/forgot-password" replace />} />
 
       <Route
         path="/dashboard"

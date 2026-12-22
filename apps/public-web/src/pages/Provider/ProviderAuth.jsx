@@ -1,3 +1,5 @@
+import AccountRecovery from "../../components/AccountRecovery";
+import {api} from "../../app/api/client";
 import { t, te, useLocale } from "../../i18n/index.js";
 import OperatingLocation, {
   emptyLocation,
@@ -285,6 +287,7 @@ export default function ProviderAuth() {
                     {busy ? t("Signing in…") : t("Login")}
                   </button>
                 </form>
+                <AccountRecovery api={api} onCancel={()=>setMode("login")}/>
               </>
             ) : (
               <>
