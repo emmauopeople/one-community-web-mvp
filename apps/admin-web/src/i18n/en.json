@@ -851,5 +851,10 @@
   "Check your email and recovery option.": "Check your email and recovery option.",
   "Account recovery is temporarily unavailable.": "Account recovery is temporarily unavailable.",
   "Resend code": "Resend code",
-  "Back to login": "Back to login"
+  "Back to login": "Back to login",
+  "Provider services": "Provider services",
+  "Browse all services": "Browse all services",
+  "View public listings": "View public listings",
+  "Copy public link": "Copy public link",
+  "Public link copied.": "Public link copied."
 }

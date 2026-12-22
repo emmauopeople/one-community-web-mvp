@@ -851,5 +851,10 @@
   "Check your email and recovery option.": "Vérifiez votre e-mail et votre option de récupération.",
   "Account recovery is temporarily unavailable.": "La récupération du compte est temporairement indisponible.",
   "Resend code": "Renvoyer le code",
-  "Back to login": "Retour à la connexion"
+  "Back to login": "Retour à la connexion",
+  "Provider services": "Services du prestataire",
+  "Browse all services": "Voir tous les services",
+  "View public listings": "Voir les annonces publiques",
+  "Copy public link": "Copier le lien public",
+  "Public link copied.": "Lien public copié."
 }
