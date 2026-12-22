@@ -1,0 +1,71 @@
+name: oc-${COLOR:?}
+x-api: &api
+  restart: unless-stopped
+  volumes: ["/etc/onecommunity/root.crt:/run/pg-ca.crt:ro"]
+x-settings: &settings
+  NODE_ENV: production
+  LOCAL_DEVELOPMENT: "false"
+  COOKIE_SECURE: "true"
+  TRUST_PROXY: "1"
+  PGSSLMODE: verify-full
+  NODE_EXTRA_CA_CERTS: /run/pg-ca.crt
+services:
+  migrate:
+    image: oc-migrate:${REV:?}
+    profiles: [tools]
+    volumes: ["/etc/onecommunity/root.crt:/run/pg-ca.crt:ro"]
+    env_file: /etc/onecommunity/migrate.env
+    environment: *settings
+  skill-api:
+    <<: *api
+    image: oc-skill-api:${REV:?}
+    env_file: /etc/onecommunity/skill.env
+    environment:
+      <<: *settings
+      PORT: "3000"
+      ALLOWED_ORIGINS: https://servicecam.org
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/health/db').then(async r=>process.exit(r.ok&&(await r.json()).db==='up'?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  admin-api:
+    <<: *api
+    command: [node, src/server.js]
+    image: oc-admin-api:${REV:?}
+    env_file: /etc/onecommunity/admin.env
+    environment:
+      <<: *settings
+      PORT: "5000"
+      ADMIN_FRONTEND_URL: https://admin.servicecam.org
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:5000/api/admin/health').then(async r=>process.exit(r.ok&&(await r.json()).db==='connected'?0:1))"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  public-web:
+    image: oc-public-web:${REV:?}
+    restart: unless-stopped
+  admin-web:
+    image: oc-admin-web:${REV:?}
+    restart: unless-stopped
+  public-gateway:
+    image: nginx:stable-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94
+    restart: unless-stopped
+    volumes: ["../infra/tunnel-gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    networks:
+      default: {}
+      edge:
+        aliases: ["public-${COLOR:?}"]
+  admin-gateway:
+    image: nginx:stable-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94
+    restart: unless-stopped
+    volumes: ["../infra/admin-tunnel-gateway.conf:/etc/nginx/conf.d/default.conf:ro"]
+    networks:
+      default: {}
+      edge:
+        aliases: ["admin-${COLOR:?}"]
+networks:
+  edge:
+    external: true
+    name: oc-edge

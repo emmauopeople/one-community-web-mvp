@@ -1,0 +1,22 @@
+name: oc-edge
+services:
+  router:
+    image: nginx:stable-alpine@sha256:0985e772fb9f729e6fa0980da05fca5d9c468e870eed43071545afa9d2e27d94
+    restart: unless-stopped
+    container_name: oc-router
+    volumes: ["/var/lib/onecommunity/router:/etc/nginx/conf.d:ro"]
+    networks:
+      edge:
+        aliases: [tunnel-gateway, admin-tunnel-gateway]
+  cloudflared:
+    image: ${CLOUDFLARED_IMAGE:?}
+    restart: unless-stopped
+    command: [tunnel, --no-autoupdate, run, --token-file, /run/secrets/tunnel_token]
+    volumes: ["/etc/onecommunity/tunnel_token:/run/secrets/tunnel_token:ro"]
+    networks: [edge]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+networks:
+  edge:
+    name: oc-edge

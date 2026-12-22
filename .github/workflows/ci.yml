@@ -16,6 +16,11 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: '24', cache: npm }
       - run: npm ci
+      - name: Validate production controls without deploying
+        run: |
+          for file in deploy/*.sh; do bash -n "$file"; done
+          python3 -B deploy/test_release.py
+          node deploy/validate.mjs
       - run: npm run check:secrets
       - run: npm run install:apps
       - run: npm test
